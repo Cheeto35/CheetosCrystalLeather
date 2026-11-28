@@ -108,6 +108,10 @@ namespace CrystalLeather
         }
 
         static readonly Dictionary<Tint, Material> _crystalCopies = new Dictionary<Tint, Material>();
+        static readonly bool[] _missingLogged = new bool[3];
+#if QUEST
+        static readonly Ids.LeatherInfo GreenLoose = new Ids.LeatherInfo { CrystalMatParts = new[] { "Green", "Crystal" } };
+#endif
 
         // A glowing copy of a color's crystal material, used for the wyrms' crystals and their spit. Null until the
         // game has loaded that crystal.
@@ -118,13 +122,24 @@ namespace CrystalLeather
             Ids.LeatherInfo info = Ids.Leather(t);
             Material crystal = FindCrystal(info);
             bool shifted = false;
-            if (crystal == null && t == Tint.Purple)
+#if QUEST
+            // The Quest game may name the green crystal differently, or not have it loaded yet.
+            if (crystal == null && t == Tint.Green) crystal = FindCrystal(GreenLoose);
+            bool fallBack = t != Tint.Blue;
+#else
+            bool fallBack = t == Tint.Purple;
+#endif
+            if (crystal == null && fallBack)
             {
                 // The pink crystal only loads near pink crystal clusters, so recolor the blue one instead.
                 crystal = FindCrystal(Ids.Leather(Tint.Blue));
                 shifted = crystal != null;
             }
-            if (crystal == null) return null;
+            if (crystal == null)
+            {
+                if (!_missingLogged[(int)t]) { _missingLogged[(int)t] = true; Main.Log.Msg(info.Name + ": its crystal look isn't loaded yet, will keep trying"); }
+                return null;
+            }
             mine = new Material(crystal) { name = info.Name + "_m" };
             if (shifted)
             {
@@ -210,12 +225,22 @@ namespace CrystalLeather
             {
                 PhysicalMaterial inst = _instances[(int)t];
                 if (inst == null || _crystalLook[(int)t]) continue;
-                Material mine = LeatherCopy(t);
-                if (mine == null) continue;
-                Game.SetAllChannels(inst, mine);
-                _crystalLook[(int)t] = true;
-                foreach (PhysicalMaterialPart p in new List<PhysicalMaterialPart>(GlowManager.Parts.Values))
-                    if (p != null && p.PhysicalMaterial == inst) p.SetMaterial(inst);
+                try
+                {
+                    Material mine = LeatherCopy(t);
+                    if (mine == null) continue;
+                    Game.SetAllChannels(inst, mine);
+                    _crystalLook[(int)t] = true;
+                    Main.Log.Msg(Ids.Leather(t).Name + " now has its crystal look (" + mine.name + ")");
+                    foreach (PhysicalMaterialPart p in new List<PhysicalMaterialPart>(GlowManager.Parts.Values))
+                        if (p != null && p.PhysicalMaterial == inst) p.SetMaterial(inst);
+                }
+                catch (Exception e)
+                {
+                    // Stop retrying this color so the log isn't flooded, but leave the others alone.
+                    _crystalLook[(int)t] = true;
+                    Main.Log.Error(Ids.Leather(t).Name + ": couldn't give it its crystal look: " + e);
+                }
             }
         }
 

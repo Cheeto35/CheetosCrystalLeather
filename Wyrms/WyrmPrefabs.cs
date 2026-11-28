@@ -74,25 +74,31 @@ namespace CrystalLeather
                 {
                     uint wh = WyrmTiers.PrefabHash(t), sh = WyrmTiers.SpitHash(t);
                     if (Taken(wh) || (spit != null && Taken(sh))) continue;
-
-                    NetworkPrefab spitT = null;
-                    if (spit != null)
+                    // Each color on its own, so one going wrong doesn't take the other with it.
+                    try
                     {
-                        spitT = Clone(spit, WyrmTiers.SpitName(t), sh);
-                        if (!Main.IsServer) RecolorSpit(spitT, t);
-                    }
-                    NetworkPrefab wyrmT = Clone(wyrm, WyrmTiers.PrefabName(t), wh);
-                    wyrmT.transform.localScale = wyrmT.transform.localScale * WyrmTiers.TintMults(t).Scale;
-                    if (spitT != null)
-                        foreach (ProjectileShooter ps in wyrmT.GetComponentsInChildren<ProjectileShooter>(true))
-                            Game.SetShotPrefab(ps, spitT.GetComponentInChildren<Projectile>(true));
+                        NetworkPrefab spitT = spit != null ? Clone(spit, WyrmTiers.SpitName(t), sh) : null;
+                        NetworkPrefab wyrmT = Clone(wyrm, WyrmTiers.PrefabName(t), wh);
+                        wyrmT.transform.localScale = wyrmT.transform.localScale * WyrmTiers.TintMults(t).Scale;
+                        if (spitT != null)
+                            foreach (ProjectileShooter ps in wyrmT.GetComponentsInChildren<ProjectileShooter>(true))
+                                Game.SetShotPrefab(ps, spitT.GetComponentInChildren<Projectile>(true));
 #if !QUEST
-                    // The behavior settings only matter where the wyrms think, which is the server.
-                    OwnActionSets[(int)t] = Tune(wyrmT, t);
+                        // The behavior settings only matter where the wyrms think, which is the server.
+                        OwnActionSets[(int)t] = Tune(wyrmT, t);
 #endif
 
-                    if (spitT != null) { Game.PutPrefab(sh, spitT); Templates[sh] = spitT; }
-                    Game.PutPrefab(wh, wyrmT); Templates[wh] = wyrmT;
+                        if (spitT != null) { Game.PutPrefab(sh, spitT); Templates[sh] = spitT; }
+                        Game.PutPrefab(wh, wyrmT); Templates[wh] = wyrmT;
+
+                        // Coloring the spit comes last: if it goes wrong, the wyrm still shows up, just with blue spit.
+                        if (spitT != null && !Main.IsServer)
+                        {
+                            try { RecolorSpit(spitT, t); }
+                            catch (Exception e) { Main.Log.Error(WyrmTiers.SpitName(t) + ": couldn't recolor, it stays blue: " + e); }
+                        }
+                    }
+                    catch (Exception e) { Main.Log.Error(WyrmTiers.PrefabName(t) + " registration failed: " + e); }
                 }
                 foreach (string line in Report) Main.Log.Msg(line);
             }
