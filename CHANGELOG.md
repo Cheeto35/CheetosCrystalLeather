@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2 (29 Nov 2026)
+
+Quest fixes, tested on a Quest 2 with the community Quest build. Quest players need this update. PC players and servers can update too, but nothing changes for them.
+
+- Green and purple wyrms were invisible on Quest (and could still attack). The Quest game loads the crystal wyrm later than the PC game, so the mod never made its green and purple copies there. It now keeps trying until it can.
+- Green and purple crystal leather now glows on Quest. A Unity function the mod used was missing from the Quest game, which stopped the leather from getting its crystal look.
+- If the Quest game ever puts a green or purple wyrm's blue look back, the mod colors it again.
+
 ## 1.1.1 (24 Nov 2026)
 
 - Fixed crafting with crystal leather. Placing it on a crafting station could make it look like it disappeared on PC, and on Quest it stopped the craft. Players need this update; the server should have it too.

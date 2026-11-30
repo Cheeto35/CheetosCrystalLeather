@@ -28,6 +28,7 @@ namespace CrystalLeather
         static GameObject _holder;
         static readonly Dictionary<uint, NetworkPrefab> Templates = new Dictionary<uint, NetworkPrefab>();
         static readonly bool[] OwnActionSets = new bool[3];
+        static bool _missingLogged, _foundLogged;
         public static readonly List<string> Report = new List<string>();
 
         public static bool Ready { get { return Templates.ContainsKey(WyrmTiers.GreenWyrmHash) && Templates.ContainsKey(WyrmTiers.PurpleWyrmHash); } }
@@ -49,7 +50,17 @@ namespace CrystalLeather
             try
             {
                 NetworkPrefab wyrm = Game.PrefabAt(WyrmTiers.CrystalWyrmHash), spit = null;
-                if (wyrm == null || wyrm.name != "Crystal Wyrm") { Main.Log.Error("prefab " + WyrmTiers.CrystalWyrmHash + " is not 'Crystal Wyrm' (" + (wyrm != null ? wyrm.name : "missing") + ")"); return; }
+                if (wyrm == null || wyrm.name != "Crystal Wyrm")
+                {
+                    // Players' games retry every 2 seconds (the Quest game loads the crystal wyrm late), so say it once.
+                    if (!_missingLogged) { _missingLogged = true; Main.Log.Msg("prefab " + WyrmTiers.CrystalWyrmHash + " is not 'Crystal Wyrm' yet (" + (wyrm != null ? wyrm.name : "missing") + "), will keep trying"); }
+                    return;
+                }
+                if (_missingLogged && !_foundLogged)
+                {
+                    _foundLogged = true;
+                    Main.Log.Msg("found the crystal wyrm after waiting, at " + UnityEngine.Time.time.ToString("0.0") + " s");
+                }
                 foreach (ProjectileShooter ps in wyrm.GetComponentsInChildren<ProjectileShooter>(true))
                 {
                     // GetComponentInParent doesn't work on these templates, so go to the top object instead.

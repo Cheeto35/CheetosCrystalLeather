@@ -155,8 +155,8 @@ namespace CrystalLeather
             _crystalCopies[t] = mine;
             Main.Log.Msg(info.Name + " material: " + ColorProps(mine));
             Main.Log.Msg(info.Name + " look: " + crystal.name + " (" + crystal.shader.name + ") color="
-                + (crystal.HasProperty("_Color") ? "#" + ColorUtility.ToHtmlStringRGB(crystal.GetColor("_Color")) : "?")
-                + " emission=" + (crystal.HasProperty("_EmissionColor") ? "#" + ColorUtility.ToHtmlStringRGB(crystal.GetColor("_EmissionColor")) : "?"));
+                + (crystal.HasProperty("_Color") ? "#" + Hex(crystal.GetColor("_Color")) : "?")
+                + " emission=" + (crystal.HasProperty("_EmissionColor") ? "#" + Hex(crystal.GetColor("_EmissionColor")) : "?"));
             return mine;
         }
 
@@ -199,6 +199,15 @@ namespace CrystalLeather
             }
         }
 
+        // "RRGGBB", like ColorUtility.ToHtmlStringRGB. The Quest game stripped that one out (calling it throws
+        // "Method unstripping failed"), which broke the leather look and the green and purple wyrms there.
+        public static string Hex(Color c)
+        {
+            return Byte(c.r).ToString("X2") + Byte(c.g).ToString("X2") + Byte(c.b).ToString("X2");
+        }
+
+        static int Byte(float v) { return (int)Math.Round(Math.Min(1f, Math.Max(0f, v)) * 255f); }
+
         public static string ColorProps(Material m)
         {
             var sb = new System.Text.StringBuilder(m.shader.name + " ");
@@ -206,7 +215,7 @@ namespace CrystalLeather
             {
                 var type = m.shader.GetPropertyType(i);
                 string prop = m.shader.GetPropertyName(i);
-                if (type == UnityEngine.Rendering.ShaderPropertyType.Color) sb.Append(prop).Append("=#").Append(ColorUtility.ToHtmlStringRGB(m.GetColor(prop))).Append(' ');
+                if (type == UnityEngine.Rendering.ShaderPropertyType.Color) sb.Append(prop).Append("=#").Append(Hex(m.GetColor(prop))).Append(' ');
                 else if (type == UnityEngine.Rendering.ShaderPropertyType.Texture) sb.Append(prop).Append("=tex:").Append(m.GetTexture(prop) != null ? m.GetTexture(prop).name : "none").Append(' ');
             }
             return sb.ToString();

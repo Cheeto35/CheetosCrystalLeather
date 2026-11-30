@@ -65,7 +65,7 @@ You need the final game build (`main-1.7.2.1.42203`) with MelonLoader v0.7.3 ins
 
 1. Close the game (or stop the server).
 2. Drop `CrystalLeather.dll` (it's in this folder, ready to use) into the game's `Mods` folder.
-3. Start it up. You should see `CrystalLeather 1.1.1 starting` in the MelonLoader log.
+3. Start it up. You should see `CrystalLeather 1.1.2 starting` in the MelonLoader log.
 
 Don't take the mod off a server once green or purple wyrms or crystal leather are in the world. They need the mod to load.
 
@@ -73,9 +73,9 @@ Don't take the mod off a server once green or purple wyrms or crystal leather ar
 
 Players on the standalone Quest version can play on a server with CrystalLeather too. They need MelonLoader on their Quest and the Quest build of the mod, `CrystalLeather.Quest.dll`. The server itself always runs the normal `CrystalLeather.dll`, quest scene or not.
 
-1. Install MelonLoader on your Quest. *(Steps coming soon.)*
-2. Put `CrystalLeather.Quest.dll` (it's in this folder) into the Quest game's `Mods` folder.
-3. Start the game. You should see `CrystalLeather 1.1.1 starting (quest)` in the MelonLoader log.
+1. Play on the community Quest build of the game (`att-v1.apk`), which already has MelonLoader in it.
+2. Put `CrystalLeather.Quest.dll` (it's in this folder) into the game's `Mods` folder on the headset: `Android/data/com.Alta.ATownshipTale/files/MelonLoader/com.Alta.ATownshipTale/Mods`. You can copy it there from a PC over USB.
+3. Start the game. You should see `CrystalLeather 1.1.2 starting (quest)` in the MelonLoader log.
 
 With it, you see the same green and purple wyrms and the same glowing leather as players on PC.
 

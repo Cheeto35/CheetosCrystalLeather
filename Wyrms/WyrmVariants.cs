@@ -37,6 +37,7 @@ namespace CrystalLeather
             public float BaseMax;
             public float FirstSeen;
             public bool Applied;
+            public int Resets;
         }
 
         public const float LevelTimeout = 10f;
@@ -125,7 +126,11 @@ namespace CrystalLeather
                 try
                 {
                     if (!s.Applied) TryApply(s);
-                    else if (s.Crystal && s.Tint == Tint.Purple && !s.Raging) CheckRage(s);
+                    else
+                    {
+                        if (s.Crystal && s.Tint == Tint.Purple && !s.Raging) CheckRage(s);
+                        if (!Main.IsServer && s.Crystal && s.Tint != Tint.Blue && s.Root != null) KeepColors(s);
+                    }
                 }
                 catch (Exception e)
                 {
@@ -325,12 +330,14 @@ namespace CrystalLeather
             RenderTexture.active = prev;
             RenderTexture.ReleaseTemporary(rt);
             var px = tex.GetPixels32();
+            int changed = 0;
             for (int i = 0; i < px.Length; i++)
             {
                 Color c = px[i];
                 float hh, ss, vv;
                 Color.RGBToHSV(c, out hh, out ss, out vv);
                 if (ss < 0.12f) continue; // grey skin stays grey
+                changed++;
                 // Only the color changes, not how strong it is, so the dull blue-grey skin turns dull green or purple
                 // like on the blue wyrm. The bright crystal bits can get a little more vivid.
                 Color n = Color.HSVToRGB(th, ss >= 0.6f ? Math.Max(ss, ts * 0.8f) : ss, vv);
@@ -340,7 +347,30 @@ namespace CrystalLeather
             tex.SetPixels32(px);
             tex.Apply(true, true);
             tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            Main.Log.Msg("texture " + src.name + " " + w + "x" + h + ": " + changed + " of " + px.Length + " pixels recolored");
             return tex;
+        }
+
+        static string OurSuffix(Tint t) { return " (" + t + ")"; }
+
+        static bool IsCrystalPart(Material m)
+        {
+            return m.name.StartsWith("Blue_Crystal", StringComparison.OrdinalIgnoreCase)
+                || m.name.StartsWith("Crystal Wyrm", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Players' side, twice a second: if the game has put a wyrm's own blue material back (the Quest game swaps
+        // materials for its own platform versions), color it again.
+        static void KeepColors(State s)
+        {
+            int reset = 0;
+            foreach (Renderer r in s.Root.GetComponentsInChildren<Renderer>(true))
+                foreach (Material m in r.sharedMaterials)
+                    if (m != null && IsCrystalPart(m) && !m.name.EndsWith(OurSuffix(s.Tint))) reset++;
+            if (reset == 0) return;
+            s.Resets++;
+            if (s.Resets <= 3) Main.Log.Msg("wyrm " + s.Id + " " + s.Tint + ": the game put back " + reset + " blue material(s), coloring it again (time " + s.Resets + ")");
+            Recolor(s);
         }
 
         static void Recolor(State s)
@@ -357,10 +387,8 @@ namespace CrystalLeather
                     Material m = mats[i];
                     if (m == null) continue;
                     seen.Add(m.name);
-                    // Only the crystal parts change color.
-                    bool crystalPart = m.name.StartsWith("Blue_Crystal", StringComparison.OrdinalIgnoreCase)
-                        || m.name.StartsWith("Crystal Wyrm", StringComparison.OrdinalIgnoreCase);
-                    if (!crystalPart) continue;
+                    // Only the crystal parts change color, and never a copy we already made.
+                    if (!IsCrystalPart(m) || m.name.EndsWith(OurSuffix(s.Tint))) continue;
                     Material textured = m.name.StartsWith("Crystal Wyrm", StringComparison.OrdinalIgnoreCase) ? TextureShiftCopy(m, s.Tint) : null;
                     mats[i] = textured ?? crystal ?? TintCopy(m, s.Tint);
                     any = true; swapped++;
